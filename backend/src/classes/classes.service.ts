@@ -46,6 +46,16 @@ export class ClassesService {
 
   async listMine(professorId: string): Promise<ClassSummary[]> {
     const rows = await this.repo.listByProfessor(professorId);
+    return this.toSummaries(rows);
+  }
+
+  /** Turmas das quais o usuario autenticado e aluno membro. */
+  async listForStudent(studentId: string): Promise<ClassSummary[]> {
+    const rows = await this.repo.listByStudent(studentId);
+    return this.toSummaries(rows);
+  }
+
+  private async toSummaries(rows: ClassRow[]): Promise<ClassSummary[]> {
     const counts = await this.repo.studentCounts(rows.map((r) => r.id));
     return rows.map((r) => ({
       id: r.id,

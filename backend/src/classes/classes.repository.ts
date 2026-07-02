@@ -57,6 +57,17 @@ export class ClassesRepository {
     return (data ?? []) as ClassRow[];
   }
 
+  /** Turmas das quais o aluno e membro (class_students). */
+  async listByStudent(studentId: string): Promise<ClassRow[]> {
+    const { data, error } = await this.db
+      .from('class_students')
+      .select('classes(*)')
+      .eq('student_id', studentId);
+    if (error) throw error;
+    return ((data ?? []) as unknown as Array<{ classes: ClassRow | ClassRow[] | null }>)
+      .flatMap((r) => (Array.isArray(r.classes) ? r.classes : r.classes ? [r.classes] : []));
+  }
+
   async studentCounts(classIds: string[]): Promise<Record<string, number>> {
     if (classIds.length === 0) return {};
     const { data } = await this.db

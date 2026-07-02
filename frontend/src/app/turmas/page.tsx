@@ -7,7 +7,7 @@ export default function TurmasPage() {
   return (
     <main className="container page">
       <h1>Minhas turmas</h1>
-      <RouteGuard roles={['professor']}>
+      <RouteGuard roles={['professor', 'aluno']}>
         <ClassList />
       </RouteGuard>
     </main>

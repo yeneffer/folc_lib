@@ -52,7 +52,7 @@ export class ContentController {
     return this.content.create(dto, user.id);
   }
 
-  /** Edita conteudo (autor ou avaliador — checado no service). */
+  /** Edita conteudo (autor, professor ou avaliador — checado no service). */
   @Patch(':id')
   @UseGuards(SupabaseAuthGuard)
   update(

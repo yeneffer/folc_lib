@@ -241,7 +241,7 @@ create table if not exists public.favorites (
 -- ----------------------------------------------------------------------------
 create table if not exists public.faq (
   id         uuid primary key default uuid_generate_v4(),
-  pergunta   text not null,
+  pergunta   text not null unique,
   resposta   text not null,
   ordem      int not null default 0,
   created_at timestamptz not null default now(),

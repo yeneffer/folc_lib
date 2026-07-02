@@ -7,7 +7,8 @@ export class UpdateProfileDto {
   @MaxLength(120)
   nome?: string;
 
+  // require_tld: false permite URLs de storage local (http://localhost:8000/...)
   @IsOptional()
-  @IsUrl({}, { message: 'avatarUrl deve ser uma URL valida' })
+  @IsUrl({ require_tld: false }, { message: 'avatarUrl deve ser uma URL valida' })
   avatarUrl?: string;
 }

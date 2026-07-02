@@ -1,9 +1,11 @@
 -- ============================================================================
 -- FolcLib — Migration 0003: seed inicial
 -- Categorias (RF08) e FAQ (NF02) sao inseridos em qualquer ambiente.
--- Usuarios de teste e conteudo de exemplo so sao inseridos em ambiente LOCAL
--- (sem o schema auth do Supabase), pois profiles.id referencia auth.users na
--- nuvem — la os usuarios devem ser criados via Auth/signup.
+-- Usuarios de teste e conteudo de exemplo sao seed de desenvolvimento: como
+-- profiles.id referencia auth.users, criamos as linhas correspondentes em
+-- auth.users com os mesmos UUIDs fixos antes de inserir os profiles — o
+-- mesmo que aconteceria via Auth/signup em producao. Esta migration nao deve
+-- ser aplicada a um projeto Supabase de producao real.
 -- ============================================================================
 
 -- ----------------------------------------------------------------------------
@@ -32,21 +34,32 @@ insert into public.faq (pergunta, resposta, ordem) values
    'Avaliadores verificam veracidade, representatividade e adequacao cultural de cada conteudo antes da publicacao.', 4),
   ('Encontrei um erro. Como reporto?',
    'Use a opcao "Relatar erro" disponivel no site, descrevendo o problema. A equipe sera notificada.', 5)
-on conflict do nothing;
+on conflict (pergunta) do nothing;
 
 -- ----------------------------------------------------------------------------
--- Usuarios de teste + conteudo de exemplo (somente ambiente LOCAL)
+-- Usuarios de teste + conteudo de exemplo (seed de desenvolvimento)
 -- ----------------------------------------------------------------------------
+
+-- auth.users correspondente a cada profile (UUIDs fixos para reprodutibilidade).
+-- Senha de todos os usuarios de teste: "12345678".
+-- confirmation_token/recovery_token/email_change_token precisam ser string
+-- vazia (nao NULL): o GoTrue sempre espera string ao ler essas colunas, e
+-- elas nao tem default nesta versao do schema auth (rodando antes das
+-- migrations internas do GoTrue, que so ocorrem quando o container gotrue
+-- sobe pela primeira vez).
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password,
+  confirmed_at, confirmation_token, recovery_token, email_change_token,
+  created_at, updated_at
+) values
+  ('00000000-0000-0000-0000-000000000000', '11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'aluno@folclib.test',       extensions.crypt('12345678', extensions.gen_salt('bf')), now(), '', '', '', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '22222222-2222-2222-2222-222222222222', 'authenticated', 'authenticated', 'professor@folclib.test',   extensions.crypt('12345678', extensions.gen_salt('bf')), now(), '', '', '', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '33333333-3333-3333-3333-333333333333', 'authenticated', 'authenticated', 'avaliador@folclib.test',   extensions.crypt('12345678', extensions.gen_salt('bf')), now(), '', '', '', now(), now()),
+  ('00000000-0000-0000-0000-000000000000', '44444444-4444-4444-4444-444444444444', 'authenticated', 'authenticated', 'colaborador@folclib.test', extensions.crypt('12345678', extensions.gen_salt('bf')), now(), '', '', '', now(), now())
+on conflict (id) do nothing;
+
 do $$
 begin
-  if exists (
-    select 1 from information_schema.tables
-    where table_schema = 'auth' and table_name = 'users'
-  ) then
-    raise notice 'Ambiente Supabase detectado: pulando seed de usuarios de teste.';
-    return;
-  end if;
-
   -- Um usuario por perfil (UUIDs fixos para reprodutibilidade)
   insert into public.profiles (id, nome, email, role) values
     ('11111111-1111-1111-1111-111111111111', 'Aluno Teste',       'aluno@folclib.test',       'aluno'),

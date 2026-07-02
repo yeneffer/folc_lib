@@ -16,7 +16,8 @@ export class ContributionFileDto {
   @IsNotEmpty()
   nome: string;
 
-  @IsUrl({}, { message: 'URL de arquivo invalida' })
+  // require_tld: false permite URLs de storage local (http://localhost:8000/...)
+  @IsUrl({ require_tld: false }, { message: 'URL de arquivo invalida' })
   url: string;
 }
 

@@ -1,0 +1,25 @@
+<svg width="140" height="140" viewBox="0 0 140 140" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#ffffff" fill-opacity="0.16">
+    <!-- espiral -->
+    <path d="M20 20c8 0 14 6 14 14s-6 12-12 12-10-5-10-10 4-8 8-8 6 3 6 6" stroke="#ffffff" stroke-opacity="0.16" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <!-- folha -->
+    <path d="M95 15c10 2 16 12 14 22-10 2-20-4-22-14-1-5 3-9 8-8Z"/>
+    <path d="M95 15c10 2 16 12 14 22" stroke="#fffbe8" stroke-opacity="0.25" stroke-width="1.5" fill="none"/>
+    <!-- flor -->
+    <circle cx="30" cy="90" r="7"/>
+    <circle cx="18" cy="90" r="6"/>
+    <circle cx="42" cy="90" r="6"/>
+    <circle cx="30" cy="78" r="6"/>
+    <circle cx="30" cy="102" r="6"/>
+    <circle cx="30" cy="90" r="4" fill="#ffffff" fill-opacity="0.3"/>
+    <!-- espiral pequena -->
+    <path d="M105 85c6 0 10 5 10 10s-4 9-9 9-8-4-8-8 3-6 6-6 4 2 4 4" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+    <!-- pontos -->
+    <circle cx="70" cy="45" r="3"/>
+    <circle cx="118" cy="45" r="3"/>
+    <circle cx="8" cy="120" r="3"/>
+    <circle cx="70" cy="120" r="3"/>
+    <!-- folha pequena -->
+    <path d="M60 110c6 1 10 8 8 14-6 1-12-3-13-9-1-3 2-6 5-5Z"/>
+  </g>
+</svg>

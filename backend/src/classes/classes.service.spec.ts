@@ -28,6 +28,7 @@ describe('ClassesService', () => {
       insertClass: jest.fn(),
       findClassById: jest.fn(),
       listByProfessor: jest.fn(),
+      listByStudent: jest.fn(),
       studentCounts: jest.fn().mockResolvedValue({}),
       findProfileByEmail: jest.fn(),
       isStudentOf: jest.fn(),
@@ -49,6 +50,16 @@ describe('ClassesService', () => {
     const res = await service.create('prof-1', { nome: 'Turma A' });
     expect(res.codigo).toBeDefined();
     expect(repo.insertClass).toHaveBeenCalled();
+  });
+
+  it('listForStudent retorna as turmas em que o aluno e membro', async () => {
+    repo.listByStudent.mockResolvedValue([turma()]);
+    repo.studentCounts.mockResolvedValue({ 'turma-1': 3 });
+    const res = await service.listForStudent('aluno-1');
+    expect(repo.listByStudent).toHaveBeenCalledWith('aluno-1');
+    expect(res).toEqual([
+      { id: 'turma-1', nome: 'Turma A', codigo: 'ABC123', totalAlunos: 3 },
+    ]);
   });
 
   it('detalhe da turma proibido para aluno nao membro', async () => {

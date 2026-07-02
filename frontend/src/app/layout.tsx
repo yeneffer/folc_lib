@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { Providers } from '@/components/layout/Providers';
 import './globals.css';
@@ -17,8 +18,11 @@ export default function RootLayout({
     <html lang="pt-BR">
       <body>
         <Providers>
-          <Navbar />
-          {children}
+          <div className="app-shell">
+            <Navbar />
+            <div className="app-content">{children}</div>
+            <Footer />
+          </div>
         </Providers>
       </body>
     </html>

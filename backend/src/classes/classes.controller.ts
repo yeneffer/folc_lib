@@ -34,12 +34,14 @@ export class ClassesController {
     return this.classes.create(user.id, dto);
   }
 
-  /** Turmas do professor. */
+  /** Turmas do professor (dono) ou do aluno (membro). */
   @Get()
   @UseGuards(RolesGuard)
-  @Roles(UserRole.Professor)
+  @Roles(UserRole.Professor, UserRole.Aluno)
   listMine(@CurrentUser() user: AuthenticatedUser) {
-    return this.classes.listMine(user.id);
+    return user.role === UserRole.Aluno
+      ? this.classes.listForStudent(user.id)
+      : this.classes.listMine(user.id);
   }
 
   /** Detalhe + alunos (professor dono ou aluno membro). */

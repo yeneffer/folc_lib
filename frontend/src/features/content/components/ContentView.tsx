@@ -1,7 +1,9 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Alert, Badge, Card, Spinner } from '@/components/ui';
+import { useAuth } from '@/features/auth';
 import type { ContentDetail } from '@/types';
 import { contentService } from '../services/contentService';
 import { MediaView } from './MediaView';
@@ -9,6 +11,7 @@ import { RecipeView } from './RecipeView';
 import { SaveOfflineButton } from './SaveOfflineButton';
 
 export function ContentView({ id }: { id: string }) {
+  const { user } = useAuth();
   const [content, setContent] = useState<ContentDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,8 +50,11 @@ export function ContentView({ id }: { id: string }) {
             .join(' · ')}
           {content.autor ? ` — por ${content.autor.nome}` : ''}
         </p>
-        <div style={{ marginTop: '0.75rem' }}>
+        <div className="row" style={{ marginTop: '0.75rem' }}>
           <SaveOfflineButton contentId={content.id} />
+          {user && (user.role === 'professor' || user.role === 'avaliador') && (
+            <Link href={`/conteudo/${content.id}/editar`}>Editar</Link>
+          )}
         </div>
       </div>
 

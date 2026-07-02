@@ -29,21 +29,31 @@ export function Navbar() {
     <header className="navbar">
       <div className="container navbar-inner">
         <Link href="/" className="brand">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
+            <path
+              d="M12 3 1 8l11 5 9-4.1V17h2V8L12 3Z"
+              fill="currentColor"
+            />
+            <path
+              d="M5 10.6V15c0 1.9 3.1 4 7 4s7-2.1 7-4v-4.4l-7 3.2-7-3.2Z"
+              fill="currentColor"
+            />
+          </svg>
           FolcLib
         </Link>
         <nav>
           <Link href="/acervo">Acervo</Link>
+          <Link href="/turmas">Turma</Link>
           <Link href="/colaborar">Colaborar</Link>
-          <Link href="/faq">FAQ</Link>
-          <Link href="/sobre">Sobre</Link>
+          <Link href="/faq">F.A.Q</Link>
+          <Link href="/sobre">Sobre Nós</Link>
 
-          {user?.role === 'professor' && <Link href="/turmas">Turmas</Link>}
           {user?.role === 'avaliador' && <Link href="/curadoria">Curadoria</Link>}
 
           {loading ? null : user ? (
             <div className="dropdown" ref={ref}>
               <button
-                className="btn btn-secondary"
+                className="btn btn-secondary btn-pill"
                 onClick={() => setOpen((o) => !o)}
                 aria-haspopup="menu"
                 aria-expanded={open}
@@ -64,8 +74,10 @@ export function Navbar() {
             </div>
           ) : (
             <>
-              <Link href="/login">Entrar</Link>
-              <Link href="/cadastro" className="btn btn-primary">
+              <Link href="/login" className="btn btn-secondary btn-pill">
+                Entrar
+              </Link>
+              <Link href="/cadastro" className="btn btn-accent btn-pill">
                 Criar conta
               </Link>
             </>

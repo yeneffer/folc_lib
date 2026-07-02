@@ -1,6 +1,6 @@
 // Payloads de entrada (request) — espelham CONTRATOS-API.md. Apenas tipos.
 
-import type { UserRole, CurationDecision } from './enums';
+import type { ContentType, UserRole, CurationDecision } from './enums';
 import type { UserProfile } from './entities';
 
 // ----- auth (RF01) -----
@@ -22,6 +22,24 @@ export interface AuthResponse {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
+}
+
+// ----- content / acervo (RF03) -----
+/** PATCH /contents/:id — todos os campos opcionais. */
+export interface UpdateContentRequest {
+  titulo?: string;
+  descricao?: string;
+  tipo?: ContentType;
+  origemCultural?: string;
+  estado?: string;
+  evento?: string;
+  comunidade?: string;
+  ano?: number;
+  mediaUrl?: string;
+  thumbUrl?: string;
+  pedagogico?: boolean;
+  metadata?: Record<string, unknown>; // receita: { ingredientes[], modoPreparo }
+  categorias?: string[]; // slugs
 }
 
 // ----- curation (RF04) -----

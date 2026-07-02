@@ -144,8 +144,8 @@ interface UserProfile {
 | `GET` | `/contents` | público | Lista/filtra acervo aprovado (RF08) |
 | `GET` | `/contents/:id` | público | Detalhe do conteúdo (registra acesso se autenticado) |
 | `GET` | `/categories` | público | Lista categorias para os filtros |
-| `POST` | `/contents` | bearer (colaborador/avaliador) | Cria conteúdo (entra como `em_avaliacao`) |
-| `PATCH` | `/contents/:id` | bearer (autor/avaliador) | Edita conteúdo |
+| `POST` | `/contents` | bearer (colaborador/professor/avaliador) | Cria conteúdo (entra como `em_avaliacao`) |
+| `PATCH` | `/contents/:id` | bearer (autor/professor/avaliador) | Edita conteúdo |
 
 ```ts
 // GET /contents — query de filtros (RF08), todos opcionais
@@ -175,6 +175,23 @@ interface ContentDetail extends ContentSummary {
   publishedAt: string | null;
 }
 interface Category { id: string; nome: string; slug: string; tipo: string; }
+
+// POST /contents e PATCH /contents/:id — campos de PATCH sao todos opcionais
+interface ContentRequest {
+  titulo: string;
+  descricao?: string;
+  tipo: ContentType;
+  origemCultural?: string;
+  estado?: string;
+  evento?: string;
+  comunidade?: string;
+  ano?: number;
+  mediaUrl?: string;
+  thumbUrl?: string;
+  pedagogico?: boolean;
+  metadata?: Record<string, unknown>;  // receita: { ingredientes[], modoPreparo }
+  categorias?: string[];               // slugs
+}
 ```
 
 ### `curation` — RF04 (avaliador)
@@ -204,11 +221,11 @@ interface ContributionRequest {
 }
 ```
 
-### `classes` (turmas) — professor
+### `classes` (turmas) — professor/aluno
 
 | Método | Rota | Auth | Descrição |
 |---|---|---|---|
-| `GET` | `/classes` | professor | Turmas do professor |
+| `GET` | `/classes` | professor/aluno | Turmas do professor (dono) ou do aluno (turmas em que foi adicionado) |
 | `POST` | `/classes` | professor | Cria turma |
 | `GET` | `/classes/:id` | professor/aluno-membro | Detalhe + alunos |
 | `POST` | `/classes/:id/students` | professor | Adiciona aluno |

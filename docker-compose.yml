@@ -9,14 +9,20 @@ services:
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      # supabase_admin e o usuario de bootstrap exigido pela propria imagem
+      # supabase/postgres (e o default de POSTGRES_USER nela). Os scripts de
+      # migracao internos da imagem (migrate.sh) se conectam como
+      # supabase_admin antes de criar a role "postgres" usada pelo app —
+      # nao sobrescrever com ${POSTGRES_USER}.
+      POSTGRES_USER: supabase_admin
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-folclib}
     volumes:
       - db-data:/var/lib/postgresql/data
-      - ./supabase/migrations:/docker-entrypoint-initdb.d
+      - ./supabase/migrations:/docker-entrypoint-initdb.d/migrations/custom:ro
+      - ./supabase/zz-run-custom-migrations.sh:/docker-entrypoint-initdb.d/zz-run-custom-migrations.sh:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-folclib}"]
+      test: ["CMD-SHELL", "pg_isready -U supabase_admin -d ${POSTGRES_DB:-folclib}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -42,6 +48,99 @@ services:
         condition: service_healthy
 
   # ---------------------------------------------------------------------------
+  # PostgREST — API REST sobre o schema public (equivalente ao /rest/v1)
+  # ---------------------------------------------------------------------------
+  postgrest:
+    image: postgrest/postgrest:v12.2.3
+    container_name: folclib-postgrest
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-folclib}
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # GoTrue — servidor de autenticacao (equivalente ao /auth/v1)
+  # ---------------------------------------------------------------------------
+  gotrue:
+    image: supabase/gotrue:v2.170.0
+    container_name: folclib-gotrue
+    restart: unless-stopped
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
+      GOTRUE_SITE_URL: http://localhost:${FRONTEND_PORT:-3000}
+      GOTRUE_URI_ALLOW_LIST: "*"
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_DB_DRIVER: postgres
+      DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-folclib}?search_path=auth
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Storage — API de arquivos (equivalente ao /storage/v1), backend em disco
+  # local (sem S3/imgproxy) para upload de imagens/midia do acervo.
+  # ---------------------------------------------------------------------------
+  storage:
+    image: supabase/storage-api:v1.11.13
+    container_name: folclib-storage
+    restart: unless-stopped
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      POSTGREST_URL: http://postgrest:3000
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-folclib}
+      FILE_SIZE_LIMIT: "52428800"
+      STORAGE_BACKEND: file
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: stub
+      REGION: stub
+      GLOBAL_S3_BUCKET: stub
+      ENABLE_IMAGE_TRANSFORMATION: "false"
+    volumes:
+      - storage-data:/var/lib/storage
+    depends_on:
+      db:
+        condition: service_healthy
+      postgrest:
+        condition: service_started
+
+  # ---------------------------------------------------------------------------
+  # Kong — gateway que expoe postgrest/gotrue/storage em /rest/v1, /auth/v1 e
+  # /storage/v1, imitando a URL de um projeto Supabase (real ou da CLI) para
+  # o supabase-js.
+  # ---------------------------------------------------------------------------
+  kong:
+    image: kong:2.8.1
+    container_name: folclib-kong
+    restart: unless-stopped
+    ports:
+      - "${SUPABASE_GATEWAY_PORT:-8000}:8000"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+    volumes:
+      - ./supabase/kong.yml:/kong.yml:ro
+    depends_on:
+      - postgrest
+      - gotrue
+      - storage
+
+  # ---------------------------------------------------------------------------
   # Backend — NestJS
   # ---------------------------------------------------------------------------
   backend:
@@ -57,7 +156,7 @@ services:
       NODE_ENV: development
       PORT: 3001
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@db:5432/${POSTGRES_DB:-folclib}
-      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_URL: ${SUPABASE_URL:-http://kong:8000}
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
     volumes:
       - ./backend:/app
@@ -65,6 +164,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      kong:
+        condition: service_started
     command: npm run start:dev
 
   # ---------------------------------------------------------------------------
@@ -82,7 +183,7 @@ services:
     environment:
       NODE_ENV: development
       NEXT_PUBLIC_API_URL: http://localhost:${BACKEND_PORT:-3001}
-      NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:8000}
       NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
     volumes:
       - ./frontend:/app
@@ -94,3 +195,4 @@ services:
 
 volumes:
   db-data:
+  storage-data:

@@ -105,5 +105,12 @@ describe('ContentService', () => {
       await service.update('id-1', { titulo: 'novo' }, { id: 'eu', role: UserRole.Avaliador });
       expect(repo.update).toHaveBeenCalled();
     });
+
+    it('permite o professor editar conteudo de terceiros', async () => {
+      repo.findById.mockResolvedValue(makeRow({ autor_id: 'outro' }));
+      repo.update.mockResolvedValue(makeRow({ titulo: 'novo' }));
+      await service.update('id-1', { titulo: 'novo' }, { id: 'eu', role: UserRole.Professor });
+      expect(repo.update).toHaveBeenCalled();
+    });
   });
 });

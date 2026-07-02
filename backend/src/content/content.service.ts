@@ -89,8 +89,9 @@ export class ContentService {
     if (!existing) throw new NotFoundException('Conteudo nao encontrado');
 
     const isOwner = existing.autor_id === user.id;
-    const isAvaliador = user.role === UserRole.Avaliador;
-    if (!isOwner && !isAvaliador) {
+    const canEditAny =
+      user.role === UserRole.Avaliador || user.role === UserRole.Professor;
+    if (!isOwner && !canEditAny) {
       throw new ForbiddenException('Sem permissao para editar este conteudo');
     }
 

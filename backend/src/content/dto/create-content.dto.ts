@@ -45,12 +45,13 @@ export class CreateContentDto {
   @IsInt()
   ano?: number;
 
+  // require_tld: false permite URLs de storage local (http://localhost:8000/...)
   @IsOptional()
-  @IsUrl({}, { message: 'mediaUrl deve ser uma URL valida' })
+  @IsUrl({ require_tld: false }, { message: 'mediaUrl deve ser uma URL valida' })
   mediaUrl?: string;
 
   @IsOptional()
-  @IsUrl({}, { message: 'thumbUrl deve ser uma URL valida' })
+  @IsUrl({ require_tld: false }, { message: 'thumbUrl deve ser uma URL valida' })
   thumbUrl?: string;
 
   @IsOptional()
